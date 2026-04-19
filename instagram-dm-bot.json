@@ -1,0 +1,442 @@
+{
+  "name": "Instagram DM Bot - Güzellik Salonu",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "instagram-dm",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000001",
+      "name": "Instagram Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "webhookId": "instagram-dm-webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query?.['hub.challenge'] ?? 'OK' }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a1b2c3d4-0002-0002-0002-000000000002",
+      "name": "Webhook Verify Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [460, 160]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.query?.['hub.mode'] }}",
+                    "rightValue": "subscribe",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Verify"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.message?.attachments !== undefined }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Fotograf"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.message?.text !== undefined }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Mesaj"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-0003-0003-000000000003",
+      "name": "İçerik Tipini Ayır",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "BURAYA_ANTHROPIC_API_KEY_GIRIN"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": []
+        },
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-haiku-4-5-20251001\",\n  \"max_tokens\": 500,\n  \"system\": \"Sen Bella Güzellik Salonu'nun Instagram asistanısın. Adın Bella.\\n\\nHİZMETLER: Saç kesimi 350₺, Saç boyama 800-1200₺, Manikür 200₺, Pedikür 250₺, Kalıcı oje +150₺, Protez tırnak 700₺, Kaş tasarımı 150₺, Kirpik lifting 400₺, Cilt bakımı 600₺.\\nADRES: Bağdat Caddesi No:142 Kadıköy\\nSAAT: Hft içi 09-20, Cumartesi 09-19\\n\\nÖNEMLİ KURAL: Eğer mesajda randevu alma isteği, tarih, saat, 'ne zaman', 'müsait', 'gelebilir miyim' gibi ifadeler varsa cevabının EN BAŞINA [RANDEVU] yaz.\\n\\nKısa, samimi, WhatsApp tarzı cevap ver. Türkçe. Max 3 cümle.\",\n  \"messages\": [{\"role\": \"user\", \"content\": \"{{ $json.body.entry[0].messaging[0].message.text }}\"}]\n}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-0004-0004-000000000004",
+      "name": "Claude AI Analiz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 380]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.content[0].text }}",
+                    "rightValue": "[RANDEVU]",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Randevu"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.content[0].text }}",
+                    "rightValue": "[RANDEVU]",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notContains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Normal"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-0005-0005-000000000005",
+      "name": "Randevu mu Normal mi?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [920, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/me/messages?access_token=BURAYA_PAGE_ACCESS_TOKEN_GIRIN",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": {\"id\": \"{{ $('İçerik Tipini Ayır').item.json.body.entry[0].messaging[0].sender.id }}\"},\n  \"message\": {\"text\": \"{{ $('Claude AI Analiz').item.json.content[0].text.replace('[RANDEVU]', '').trim() }}\"}\n}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-0006-0006-000000000006",
+      "name": "Instagram DM Cevapla (Randevu)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1140, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "BURAYA_TELEGRAM_CHAT_ID_GIRIN",
+        "text": "=🔔 *YENİ RANDEVU İSTEĞİ!*\n\n👤 *Kullanıcı ID:* `{{ $('İçerik Tipini Ayır').item.json.body.entry[0].messaging[0].sender.id }}`\n💬 *Mesaj:* {{ $('İçerik Tipini Ayır').item.json.body.entry[0].messaging[0].message.text }}\n🤖 *Bot Cevabı:* {{ $('Claude AI Analiz').item.json.content[0].text.replace('[RANDEVU]', '').trim() }}\n⏰ *Saat:* {{ $now.format('DD.MM.YYYY HH:mm') }}\n\n📲 Instagram'dan hemen ulaşmayı unutma!",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "a1b2c3d4-0007-0007-0007-000000000007",
+      "name": "Telegram - Randevu Bildirimi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1140, 440],
+      "credentials": {
+        "telegramApi": {
+          "id": "TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/me/messages?access_token=BURAYA_PAGE_ACCESS_TOKEN_GIRIN",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": {\"id\": \"{{ $('İçerik Tipini Ayır').item.json.body.entry[0].messaging[0].sender.id }}\"},\n  \"message\": {\"text\": \"{{ $json.content[0].text }}\"}\n}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-0008-0008-000000000008",
+      "name": "Instagram DM Cevapla (Normal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1140, 560]
+    },
+    {
+      "parameters": {
+        "chatId": "BURAYA_TELEGRAM_CHAT_ID_GIRIN",
+        "text": "=📸 *Instagram'dan Fotoğraf Geldi!*\n\n👤 *Kullanıcı ID:* `{{ $json.body.entry[0].messaging[0].sender.id }}`\n⏰ *Saat:* {{ $now.format('DD.MM.YYYY HH:mm') }}\n\n🔗 Fotoğraf aşağıda 👇",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "a1b2c3d4-0009-0009-0009-000000000009",
+      "name": "Telegram - Fotoğraf Bildirimi (Metin)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [700, 160],
+      "credentials": {
+        "telegramApi": {
+          "id": "TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "BURAYA_TELEGRAM_CHAT_ID_GIRIN",
+        "operation": "sendPhoto",
+        "file": "={{ $json.body.entry[0].messaging[0].message.attachments[0].payload.url }}",
+        "additionalFields": {
+          "caption": "=📸 Instagram DM'den gelen fotoğraf\n👤 Kullanıcı: {{ $json.body.entry[0].messaging[0].sender.id }}\n⏰ {{ $now.format('DD.MM.YYYY HH:mm') }}"
+        }
+      },
+      "id": "a1b2c3d4-0010-0010-0010-000000000010",
+      "name": "Telegram - Fotoğrafı Gönder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [920, 160],
+      "credentials": {
+        "telegramApi": {
+          "id": "TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/me/messages?access_token=BURAYA_PAGE_ACCESS_TOKEN_GIRIN",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": {\"id\": \"{{ $json.body.entry[0].messaging[0].sender.id }}\"},\n  \"message\": {\"text\": \"📸 Fotoğrafınız için teşekkürler! En kısa sürede değerlendirip size dönüş yapacağız. 💅\"}\n}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0011-0011-0011-000000000011",
+      "name": "Instagram - Fotoğraf Yanıtı",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1140, 160]
+    }
+  ],
+  "connections": {
+    "Instagram Webhook": {
+      "main": [
+        [
+          {
+            "node": "İçerik Tipini Ayır",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İçerik Tipini Ayır": {
+      "main": [
+        [
+          {
+            "node": "Webhook Verify Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram - Fotoğraf Bildirimi (Metin)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claude AI Analiz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude AI Analiz": {
+      "main": [
+        [
+          {
+            "node": "Randevu mu Normal mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Randevu mu Normal mi?": {
+      "main": [
+        [
+          {
+            "node": "Instagram DM Cevapla (Randevu)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram - Randevu Bildirimi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Instagram DM Cevapla (Normal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Fotoğraf Bildirimi (Metin)": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Fotoğrafı Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Fotoğrafı Gönder": {
+      "main": [
+        [
+          {
+            "node": "Instagram - Fotoğraf Yanıtı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2024-01-01T00:00:00.000Z",
+  "versionId": "1"
+}
